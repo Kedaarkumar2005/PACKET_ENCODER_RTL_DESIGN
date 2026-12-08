@@ -1,0 +1,92 @@
+module packet_encoder#(parameter payload_max_size=256)(
+input clk,rst_n,ip_valid,
+input [7:0]payload_data_in,destination_addr,payload_size,
+output reg packet_valid,
+output reg [7:0]packet_out
+);
+reg [7:0]crc;
+reg [7:0]count;
+reg [7:0]destination_reg;
+reg [7:0]payload_size_reg;
+reg [7:0]mem[payload_max_size-1:0];
+localparam header = 0,payload = 1,out_addr=2,out_size=3,out_payload=4,out_crc=5;
+reg [2:0]state;
+function [7:0]crc8;
+input [7:0]data;
+input [7:0]crc_in;
+reg [7:0]crc_temp;
+integer i;
+begin
+crc_temp=data^crc_in;
+for(i=0;i<8;i=i+1)begin
+    if(crc_temp[7]==1'b1)
+    crc_temp=(crc_temp<<1)^8'h07;
+    else
+    crc_temp=crc_temp<<1;
+end
+crc8=crc_temp;
+end
+endfunction
+always @(posedge clk )begin
+if(!rst_n) begin
+destination_reg<=8'b0;
+payload_size_reg<=8'b0;
+packet_valid<=1'b0;
+packet_out<=8'b0;
+count<=0;
+crc<=8'b0;
+state<=header;
+end
+else begin
+    if(state==header)begin
+    packet_valid<=1'b0;
+        if(ip_valid)begin
+        destination_reg<=destination_addr;
+        payload_size_reg<=payload_size;
+        crc<=crc8(crc8(8'h00,destination_addr),payload_size);
+         state<=payload;
+         end
+     end
+     if(state==payload)begin
+        if(ip_valid)begin
+        mem[count]<=payload_data_in;
+            if(count==payload_size_reg-1)begin
+            count<=8'b0;
+            state<=out_addr;
+            end
+            else begin
+            count<=count+1;
+            end
+            crc<=crc8(crc,payload_data_in);
+        end
+     end
+     if(state==out_addr)begin
+     packet_out<=destination_reg;
+     packet_valid<=1'b1;
+     count<=8'b0;
+     state<=out_size;
+     end
+     if(state==out_size)begin
+     packet_out<=payload_size_reg;
+     packet_valid<=1'b1;
+     state<=out_payload;
+     end
+     if(state==out_payload)begin
+     packet_out<=mem[count];
+     packet_valid<=1'b1;
+        if(count==payload_size_reg-1)begin
+        count<=0;
+        state<=out_crc;
+        end
+        else begin
+        count<=count+1;
+        end
+     end
+     if(state==out_crc)begin
+     packet_out<=crc;
+     packet_valid<=1'b1;
+     state<=header;
+     end
+end
+end
+endmodule
