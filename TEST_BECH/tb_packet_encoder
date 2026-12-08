@@ -1,0 +1,62 @@
+
+module tb_packet_encoder;
+reg clk;
+reg rst_n;
+reg ip_valid;
+reg [7:0] payload_data_in;
+reg [7:0] destination_addr;
+reg [7:0] payload_size;
+wire packet_valid;
+wire [7:0] packet_out;
+always #5 clk = ~clk;
+packet_encoder pe(
+    clk,
+    rst_n,
+    ip_valid,
+    payload_data_in,
+    destination_addr,
+    payload_size,
+    packet_valid,
+    packet_out
+);
+
+initial begin
+    clk = 0;
+    rst_n = 0;
+    ip_valid = 0;
+    payload_data_in = 0;
+    destination_addr = 0;
+    payload_size = 0;
+    #20;
+    rst_n = 1;
+    @(posedge clk);
+    ip_valid = 1;
+    destination_addr = 8'hbb;
+    payload_size = 8'h0a;
+    @(posedge clk);
+    payload_data_in = 8'h11;
+    @(posedge clk);
+    payload_data_in = 8'h22;
+     @(posedge clk);
+    payload_data_in = 8'h33;
+     @(posedge clk);
+    payload_data_in = 8'h44;
+     @(posedge clk);
+    payload_data_in = 8'h55;
+     @(posedge clk);
+    payload_data_in = 8'h66;
+     @(posedge clk);
+    payload_data_in = 8'h77;
+     @(posedge clk);
+    payload_data_in = 8'h88;
+     @(posedge clk);
+    payload_data_in = 8'h99;
+     @(posedge clk);
+    payload_data_in = 8'haa;
+    @(posedge clk);
+    ip_valid = 0;
+    payload_data_in = 0;
+    #200;
+    $finish;
+end
+endmodule
